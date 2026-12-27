@@ -36,6 +36,7 @@ window.SurveillanceNav = (function () {
     let totalMissing = 0;
     let totalDupDates = 0;
     let firstMonth = "";
+    let firstDupMonth = "";
     const affectedMonths = [];
 
     for (const [monthKey, info] of entries) {
@@ -43,6 +44,7 @@ window.SurveillanceNav = (function () {
       const dupCount = Object.keys(info.duplicates || {}).length;
       if (missingCount > 0 || dupCount > 0) {
         if (!firstMonth) firstMonth = monthKey;
+        if (dupCount > 0 && !firstDupMonth) firstDupMonth = monthKey;
         totalMissing += missingCount;
         totalDupDates += dupCount;
         affectedMonths.push({ monthKey, missingCount, dupCount });
@@ -51,11 +53,18 @@ window.SurveillanceNav = (function () {
 
     return {
       hasIssues: totalMissing > 0 || totalDupDates > 0,
+      hasDuplicates: totalDupDates > 0,
+      hasMissing: totalMissing > 0,
       totalMissing,
       totalDupDates,
       firstMonth,
+      firstDupMonth,
       affectedMonths
     };
+  }
+
+  function hasAnyDuplicates(code) {
+    return readAuditSummary(code || state.facilityCode).hasDuplicates;
   }
 
   function renderNavLinks() {
@@ -228,5 +237,13 @@ window.SurveillanceNav = (function () {
     };
   }
 
-  return { init, update, recordMonthAudit, getMonthAudit, readAuditSummary, renderAuditButtons };
+  return {
+    init,
+    update,
+    recordMonthAudit,
+    getMonthAudit,
+    readAuditSummary,
+    hasAnyDuplicates,
+    renderAuditButtons
+  };
 })();
