@@ -1,4 +1,4 @@
-const SurveillanceCache = (() => {
+window.SurveillanceCache = (() => {
   const DB_NAME = "shaviyani_surveillance_db";
   const DB_VERSION = 1;
   const DEFAULT_TTL_MS = 5 * 60 * 1000;
@@ -63,28 +63,13 @@ const SurveillanceCache = (() => {
         }).then(() => {
           (rows || []).forEach((row, i) => {
             const d = extractDate(row) || `row_${i}`;
-            store.put({
-              pk: `${code}::${mKey}::${d}`,
-              facility_code: code,
-              month: mKey,
-              report_date: d,
-              data: row,
-              updated_at: now
-            });
+            store.put({ pk: `${code}::${mKey}::${d}`, facility_code: code, month: mKey, report_date: d, data: row, updated_at: now });
           });
         });
       });
 
       await txPromise("meta", "readwrite", store => {
-        store.put({
-          scope_key: `${code}::${mKey}`,
-          facility_code: code,
-          month: mKey,
-          cached_at: now,
-          expires_at: now + ttlMs,
-          sheetName: meta.sheetName || "Data",
-          totalRows: meta.totalRows ?? (rows ? rows.length : 0)
-        });
+        store.put({ scope_key: `${code}::${mKey}`, facility_code: code, month: mKey, cached_at: now, expires_at: now + ttlMs, sheetName: meta.sheetName || "Data", totalRows: meta.totalRows ?? (rows ? rows.length : 0) });
       });
     },
 
@@ -95,10 +80,7 @@ const SurveillanceCache = (() => {
         const req = store.index("by_facility").getAll(IDBKeyRange.only(code));
         req.onsuccess = () => done(req.result || []);
       });
-      return recs
-        .filter(r => r.month === mKey)
-        .map(r => r.data)
-        .sort((a, b) => extractDate(b).localeCompare(extractDate(a)));
+      return recs.filter(r => r.month === mKey).map(r => r.data).sort((a, b) => extractDate(b).localeCompare(extractDate(a)));
     },
 
     async getRowByDate(facilityCode, reportDate) {
